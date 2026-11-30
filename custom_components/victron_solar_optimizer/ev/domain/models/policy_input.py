@@ -17,7 +17,8 @@ class PolicyInput:
 
     ``headroom_w`` is the instantaneous EV headroom (solar adjust), ``headroom5_w`` its 5-min
     time-weighted mean (solar start / stop). ``soc_est`` None means unknown (treated as 0 %, as
-    the YAML ``f(soc_est, 0)``). ``trip`` is set only while a trip is active.
+    the YAML ``f(soc_est, 0)``). ``trip`` is set only while a trip is active, ``schedule`` (the
+    last-resort grid plan) only while a schedule is active.
     """
 
     now: datetime
@@ -28,6 +29,7 @@ class PolicyInput:
     trip: TripPlan | None
     headroom_w: float
     headroom5_w: float
+    schedule: TripPlan | None = None
 
     @property
     def soc(self) -> float:

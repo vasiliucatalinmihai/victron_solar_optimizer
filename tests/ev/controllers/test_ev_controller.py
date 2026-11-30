@@ -209,3 +209,29 @@ class TestSessionAndSoc:
         ev.set(S.car_soc, 48)
         ev.clock.advance(timedelta(seconds=30))
         assert ev.tick().soc_est == 48 and ev.repo.memory.used_today_pct == 2.0
+
+
+class TestScheduledMode:
+    def test_plan_reported_and_published(self) -> None:
+        from datetime import datetime as _dt
+        from datetime import timedelta as _td
+        t0 = _dt(2026, 6, 15, 11, 0, tzinfo=TZ)
+        ev = EvSystem(t0)
+        ev.car_plugged(soc=50)
+        ev.flow(pv=0, cons=500)
+        ready = t0 + _td(hours=20)
+        ev.registry.set("charge_mode", "scheduled")
+        ev.registry.set("schedule_ready_at", ready)
+        ev.registry.set("schedule_target_soc", 90.0)
+        ev.registry.set("ev_dry_run", True)
+        ev.controller.activate()
+        ev.scheduler.drop_tasks()
+        ev.scheduler.timers.clear()
+        ctx = ev.tick()
+        sink = ev.sinks["ev_schedule"]
+        assert sink.state is not None and sink.state < ready
+        assert sink.attributes["active"] and sink.attributes["target_soc"] == 90.0
+        assert ctx.effective_target == 90.0
+        demand = ev.demand.last
+        assert demand.deadline == ready and demand.charge_start == sink.state
+        assert demand.wants_solar and demand.effective_target_soc_pct == 90.0

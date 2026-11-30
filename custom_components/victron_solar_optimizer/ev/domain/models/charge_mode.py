@@ -1,4 +1,4 @@
-"""User charge modes: auto, solar_only, now_grid, now_battery, off."""
+"""User charge modes: auto, solar_only, scheduled, now_grid, now_battery, off."""
 
 from __future__ import annotations
 
@@ -6,14 +6,16 @@ from enum import StrEnum
 
 
 class ChargeMode(StrEnum):
-    """User charge modes: auto, solar_only, now_grid, now_battery, off.
+    """User charge modes: auto, solar_only, scheduled, now_grid, now_battery, off.
 
     Values are the ``select.charge_mode`` options (labels in strings.json). ``from_legacy`` maps
-    the YAML ``input_select.ev_charge_mode`` labels.
+    the YAML ``input_select.ev_charge_mode`` labels. ``scheduled`` (ready by a date and time at a
+    chosen %, solar first, grid as last resort) has no YAML equivalent.
     """
 
     AUTO = "auto"
     SOLAR_ONLY = "solar_only"
+    SCHEDULED = "scheduled"
     NOW_GRID = "now_grid"
     NOW_BATTERY = "now_battery"
     OFF = "off"
@@ -25,8 +27,8 @@ class ChargeMode(StrEnum):
 
     @property
     def is_solar_mode(self) -> bool:
-        """Auto and Solar only: HA starts and stops on solar surplus."""
-        return self in (ChargeMode.AUTO, ChargeMode.SOLAR_ONLY)
+        """Auto, Solar only and Scheduled: HA starts and stops on solar surplus."""
+        return self in (ChargeMode.AUTO, ChargeMode.SOLAR_ONLY, ChargeMode.SCHEDULED)
 
     @property
     def wants_autostart(self) -> bool:
@@ -42,6 +44,7 @@ class ChargeMode(StrEnum):
         mapping = {
             "auto": cls.AUTO,
             "solar only": cls.SOLAR_ONLY,
+            "scheduled": cls.SCHEDULED,
             "now - grid + solar": cls.NOW_GRID,
             "now - grid + solar + battery": cls.NOW_BATTERY,
             "off": cls.OFF,

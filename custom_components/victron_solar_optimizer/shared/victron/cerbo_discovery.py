@@ -40,7 +40,7 @@ class CerboDiscovery:
             raise ValueError(f"{device_id} is not a victron_gx GX device")
         patterns = {role: self._pattern(portal, role) for role in CerboEntityRole}
         found: dict[CerboEntityRole, list[str]] = {role: [] for role in CerboEntityRole}
-        for entry in er.async_entries_for_config_entry(self._entities, device.primary_config_entry or ""):
+        for entry in er.async_entries_for_config_entry(self._entities, self._entry_id(device)):
             if entry.disabled_by is not None:
                 continue
             for role, pattern in patterns.items():
@@ -52,6 +52,13 @@ class CerboDiscovery:
             vebus_model=self._vebus_model(device, portal),
         )
 
+    @staticmethod
+    def _entry_id(device: dr.DeviceEntry) -> str:
+        """The device's config entry (HA >= 2026.x: ``config_entry_id``; older: primary entry)."""
+        if hasattr(device, "config_entry_id"):
+            return device.config_entry_id or ""
+        return device.primary_config_entry or ""
+
     def _portal_id(self, device: dr.DeviceEntry) -> str | None:
         for domain, ident in device.identifiers:
             if domain == VICTRON_GX_DOMAIN and ident.endswith(self._SYSTEM_SUFFIX):
@@ -60,7 +67,7 @@ class CerboDiscovery:
 
     def _vebus_model(self, gx: dr.DeviceEntry, portal: str) -> str | None:
         pattern = re.compile(rf"{re.escape(portal)}_vebus_\d+")
-        for device in dr.async_entries_for_config_entry(self._devices, gx.primary_config_entry or ""):
+        for device in dr.async_entries_for_config_entry(self._devices, self._entry_id(gx)):
             if any(d == VICTRON_GX_DOMAIN and pattern.fullmatch(i) for d, i in device.identifiers):
                 return device.model
         return None

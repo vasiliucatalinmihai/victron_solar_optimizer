@@ -9,6 +9,7 @@ from .base_policy import ChargePolicy
 from .now_battery_policy import NowBatteryPolicy
 from .now_grid_policy import NowGridPolicy
 from .off_policy import OffPolicy
+from .scheduled_policy import ScheduledPolicy
 from .solar_only_policy import SolarOnlyPolicy
 
 
@@ -18,6 +19,7 @@ class PolicyFactory:
     _CLASSES: dict[ChargeMode, type[ChargePolicy]] = {
         ChargeMode.AUTO: AutoPolicy,
         ChargeMode.SOLAR_ONLY: SolarOnlyPolicy,
+        ChargeMode.SCHEDULED: ScheduledPolicy,
         ChargeMode.NOW_GRID: NowGridPolicy,
         ChargeMode.NOW_BATTERY: NowBatteryPolicy,
         ChargeMode.OFF: OffPolicy,

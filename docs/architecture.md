@@ -570,3 +570,9 @@ So **`PlanMode` and `DecisionKind` values must be those lower-case strings.** As
 - `tools/export_history.py` (`HistoryExporter(db).export(ids, start, end, out)` and its CLI) reads a copy of the recorder SQLite file read-only (`states_meta` schema) and writes JSONL lines `{t, entity_id, state, attributes, last_changed}`, including each entity's state at `start`.
 - Contract tests: `test_module_independence.py`, `test_domain_purity.py` (AST; pure dirs may import only stdlib, `shared.contracts`, `shared.models`, `const` and their own domain package) and `test_contract_defaults.py`.
 - pytest markers: `ha`, `replay`.
+
+## Shadow-mode additions (2026-11-30)
+- **LegacyMirror** (`shared/migration/legacy_mirror.py`): while a module's dry run is ON, its user controls follow the YAML helpers (EV: mode, target/min SoC, max amps, change interval, trip mode + departure; Solar: EV-day battery reserve). Synced after restore, on every helper change and when dry run is switched back ON. Computed values (night top-up target, grid tonight) are not mirrored. Dry run OFF: no mirroring.
+- **Dry-run notifications**: DryRunNotifier only logs; the last 10 show in the (unrecorded) `dry_run_notifications` attribute of the EV status sensor. Dedup markers set by a logged-only session summary / full-idle message are forgotten when dry run turns OFF, so the first real one is sent.
+- **Overnight load** (`solar/domain/learning/night_load_learner.py`): the sunrise outlook uses the current 60-min house load for 2 h, then the learned night load (EMA of measured nights, default 0.5 kW). Shown in `forecast_calibration.night_house_kw` and `battery_plan.outlook`.
+- **Evening advisor smoothing**: tomorrow between 2.5 and 5 kWh counts in part (effective days `w + (1-w)·d`), so the top-up target no longer jumps from ~42 % to 90 % around 5 kWh.

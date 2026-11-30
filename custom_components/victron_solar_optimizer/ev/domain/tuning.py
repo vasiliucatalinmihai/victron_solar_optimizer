@@ -91,6 +91,7 @@ class EvTuning:
     plug_sun_max_soc: float = 65.0
     plug_sun_min_kwh: float = 5.0
     good_sun_kwh: float = 5.0                              # tomorrow >= 5 kWh is a good day
+    partial_sun_kwh: float = 2.5                           # 2.5..5 kWh: tomorrow counts in part
     sunny_conditions: tuple[str, ...] = field(default=("sunny", "partlycloudy"))
     sun_search_default_days: int = 7
     grid_days_cap: int = 3                                 # min(days, 3) - 0.5

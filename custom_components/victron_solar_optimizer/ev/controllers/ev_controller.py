@@ -168,8 +168,9 @@ class EvController:
         step = self._sessions.on_tick(now, snap, soc_est)
         soc_est = self._car.soc_estimate()
         trip = self._trip(now, snap, controls, soc_est)
+        schedule = self._schedule(now, snap, controls, soc_est)
         inp = PolicyInput(now=now, snapshot=snap, controls=controls, budget=budget, soc_est=soc_est,
-                          trip=trip, headroom_w=headroom, headroom5_w=head5)
+                          trip=trip, headroom_w=headroom, headroom5_w=head5, schedule=schedule)
         decision = self._policies.for_mode(controls.mode).decide(inp)
         self._charger.guard.observe(now, snap.switch_on, decision.is_start)
         cmds = self._mode_change_commands(snap, controls, inp.max_amps)
@@ -181,17 +182,22 @@ class EvController:
             await self._notifications.async_charger_fault(now, self._charger.guard.attempts)
         self._learn(now, snap, soc_est)
         ctx = TickContext(now=now, snapshot=snap, controls=controls, budget=budget, decision=decision,
-                          soc_est=soc_est, trip=trip, headroom_w=headroom, headroom5_w=head5,
+                          soc_est=soc_est, trip=trip, schedule=schedule, headroom_w=headroom,
+                          headroom5_w=head5,
                           session=step, effective_target=controls.effective_target(now, self._t.trip_target_soc),
                           written=result.written, would_write=result.would_write,
                           skipped=result.skipped, errors=result.errors)
-        self._demand.publish(self._demand.build(now, snap, controls, decision, soc_est, trip,
-                                                self._sessions.energy_today_kwh, reason))
+        self._demand.publish(self._demand.build(now, snap, controls, decision, soc_est,
+                                                trip or schedule, self._sessions.energy_today_kwh,
+                                                reason))
         if self._notifications is not None:
             await self._notifications.async_on_tick(ctx)
             summary = self._notifications.summary_sent_for
-            if summary and self._repo.memory.timers.get("summary_sent_for") != summary:
-                self._repo.memory.timers["summary_sent_for"] = summary
+            if self._repo.memory.timers.get("summary_sent_for") != summary:
+                if summary is None:  # forgotten after a dry-run-only summary (cutover)
+                    self._repo.memory.timers.pop("summary_sent_for", None)
+                else:
+                    self._repo.memory.timers["summary_sent_for"] = summary
                 self._repo.save()
         self._reporter.report(ctx, self._repo.memory, {
             **self._charger.guard.as_dict(),
@@ -209,6 +215,18 @@ class EvController:
         max_a = min(max(controls.max_amps, snap.limit_min_a), snap.limit_max_a)
         return self._trip_planner.plan(soc_est or 0.0, controls.trip_departure, m.amps_low, m.amps_high,
                                        max_a, snap.volts, snap.phases, self._reader.settings.capacity_kwh)
+
+    def _schedule(self, now: datetime, snap: EvSnapshot, controls: EvControls,
+                  soc_est: float | None) -> TripPlan | None:
+        """Last-resort grid plan of an active schedule (planned like a trip, to the schedule's %)."""
+        if not controls.schedule_active(now) or controls.schedule_ready_at is None:
+            return None
+        m = self._repo.memory
+        max_a = min(max(controls.max_amps, snap.limit_min_a), snap.limit_max_a)
+        return self._trip_planner.plan(soc_est or 0.0, controls.schedule_ready_at, m.amps_low,
+                                       m.amps_high, max_a, snap.volts, snap.phases,
+                                       self._reader.settings.capacity_kwh,
+                                       target_soc=controls.schedule_target_soc)
 
     def _mode_change_commands(self, snap: EvSnapshot, controls: EvControls,
                               max_amps: int) -> list[ChargerCommand]:

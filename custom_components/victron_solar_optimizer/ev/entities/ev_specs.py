@@ -25,6 +25,10 @@ class EvSpecs:
     GRID_CHARGE_TONIGHT = ToggleSpec("grid_charge_tonight", False, icon="mdi:weather-night")
     DRY_RUN = ToggleSpec("ev_dry_run", True, entity_category="config", icon="mdi:test-tube")
     TRIP_DEPARTURE = DateTimeSpec("trip_departure", None, icon="mdi:calendar-clock")
+    SCHEDULE_TARGET_SOC = NumberSpec("schedule_target_soc", 80, 20, 100, 5, "%", mode="slider",
+                                     icon="mdi:battery-clock")
+    SCHEDULE_READY_AT = DateTimeSpec("schedule_ready_at", None, icon="mdi:clock-check-outline")
 
-    NUMBERS = (TARGET_SOC, MIN_SOC, MAX_AMPS, GRID_TARGET_SOC, CHANGE_INTERVAL)
+    NUMBERS = (TARGET_SOC, MIN_SOC, MAX_AMPS, GRID_TARGET_SOC, CHANGE_INTERVAL, SCHEDULE_TARGET_SOC)
+    DATETIMES = (TRIP_DEPARTURE, SCHEDULE_READY_AT)
     TOGGLES = (TRIP_MODE, GRID_CHARGE_TONIGHT, DRY_RUN)

@@ -67,6 +67,15 @@ class SolarTuning:
     tariff_margin: float = 1.2                  # expected export tomorrow >= available * 1.2
     assumed_sunrise_soc: float = 30.0           # ev_solar_tomorrow: house SoC at sunrise while sun up
 
+    # --- overnight house load (outlook to sunrise) -----------------------------------------------
+    evening_hours: float = 2.0                  # hours at the current 60-min house load, then night rate
+    night_house_kw_default: float = 0.5         # until a night was measured (2026-11 nights: 0.35-0.6)
+    night_kw_min: float = 0.1
+    night_kw_max: float = 3.0
+    night_learn_alpha: float = 0.3              # EMA weight of the newest night
+    night_learn_min_hours: float = 6.0          # covered hours needed for a night to count
+    night_max_gap: timedelta = timedelta(minutes=10)
+
     # --- full-charge detection ---------------------------------------------------------------
     full_cross_soc: float = 98.8                # numeric_state "above 98.8 for 30 min"
     full_cross_for: timedelta = timedelta(minutes=30)

@@ -7,6 +7,7 @@ from ..models.charge_mode import ChargeMode
 _MODE_LABELS = {
     ChargeMode.AUTO: "Auto",
     ChargeMode.SOLAR_ONLY: "Solar only",
+    ChargeMode.SCHEDULED: "Scheduled",
     ChargeMode.NOW_GRID: "Now - grid + solar",
     ChargeMode.NOW_BATTERY: "Now - grid + solar + battery",
     ChargeMode.OFF: "Off",

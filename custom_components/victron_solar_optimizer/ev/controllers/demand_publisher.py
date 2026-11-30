@@ -26,7 +26,8 @@ class DemandPublisher:
     - ``wants_solar`` (X2): connected, mode auto / solar_only and soc_est < effective target
       (100 % in an active trip: B2 fix on the EV side). Unknown SoC counts as 0 (YAML).
     - ``energy_needed_kwh = max(target - soc, 0) * capacity / 100``; ``max_power_w = max_amps * V * phases``.
-    - ``charge_start`` / ``deadline``: the trip plan while a trip is active.
+    - ``charge_start`` / ``deadline``: the trip plan while a trip is active, else the last-resort
+      grid plan of an active schedule.
     """
 
     def __init__(self, bus: MessageBus, settings: EvSettings, tuning: EvTuning = DEFAULT_TUNING) -> None:

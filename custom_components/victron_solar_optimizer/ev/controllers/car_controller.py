@@ -98,6 +98,14 @@ class CarController:
             self._repo.save()
         return pressed
 
+    async def async_force_refresh(self, now: datetime) -> bool:
+        """User button: press now (no rate limit, also in dry run) and remember it across restarts."""
+        pressed = await self._car.async_refresh(now, force=True)
+        if pressed:
+            self._repo.memory.last_refresh_at = now
+            self._repo.save()
+        return pressed
+
     def on_arrived_home(self, scheduler: Scheduler, now: datetime, still_home: Callable[[], bool]) -> None:
         """Schedule the refresh 10 min after arriving home (``still_home()`` re-checked then)."""
         if self._home_timer is not None:

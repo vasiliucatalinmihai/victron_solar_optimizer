@@ -10,6 +10,7 @@ from ...shared.contracts.ev_demand import EvDemand
 from ...shared.models.rolling_mean import TimeWeightedMean
 from ...shared.services.clock import Clock
 from ..domain.learning.house_energy_meter import HouseEnergyMeter
+from ..domain.learning.night_load_learner import NightLoadLearner
 from ..domain.models.signal_means import SignalMeans
 from ..domain.solar_tuning import SolarTuning
 from ..services.solar_state_reader import SolarStateReader
@@ -24,15 +25,20 @@ class SignalController:
     - house-without-EV = consumption - EvDemand.power_w (only when ``included_in_house_load``),
       floored at 0 (YAML ``house_power_without_ev``) and its 60-min mean;
     - the house daily energy meter integrates the full consumption; calibration subtracts the
-      EV's daily energy (``house_energy_for_calibration``, X5).
+      EV's daily energy (``house_energy_for_calibration``, X5);
+    - the overnight house load (NightLoadLearner): at the first sample after sunrise the measured
+      night is passed to ``on_night_learned(kw)``.
     Pure: scheduling goes through the injected Scheduler.
     """
 
     SAMPLE_INTERVAL = timedelta(seconds=30)
 
     def __init__(self, clock: Clock, reader: SolarStateReader,
-                 demand_fn: Callable[[datetime], EvDemand], tuning: SolarTuning) -> None:
+                 demand_fn: Callable[[datetime], EvDemand], tuning: SolarTuning,
+                 on_night_learned: Callable[[float], None] | None = None) -> None:
         self._clock = clock
+        self._night = NightLoadLearner(tuning)
+        self._on_night_learned = on_night_learned
         self._reader = reader
         self._demand_fn = demand_fn
         self._pv15 = TimeWeightedMean(timedelta(minutes=15))
@@ -69,12 +75,24 @@ class SignalController:
         consumption = self._reader.consumption_w()
         if consumption is None:
             self._house_now = None
+            self._learn_night(now)
             return
         demand = self._demand_fn(now)
         ev_w = demand.power_w if demand.included_in_house_load else 0.0
         self._house_now = max(consumption - ev_w, 0.0)
         self._house60.add(now, self._house_now)
         self._meter.add(now, consumption)
+        self._learn_night(now)
+
+    def _learn_night(self, now: datetime) -> None:
+        night = not self._reader.sun_window(now).contains(now)
+        kw = self._night.add(now, self._house_now, night)
+        if kw is not None and self._on_night_learned is not None:
+            self._on_night_learned(kw)
+
+    @property
+    def night_learner(self) -> NightLoadLearner:
+        return self._night
 
     def means(self, now: datetime | None = None) -> SignalMeans:
         now = now or self._clock.now()

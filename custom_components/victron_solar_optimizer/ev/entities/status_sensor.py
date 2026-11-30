@@ -11,9 +11,14 @@ from ..domain.models.decision_kind import DecisionKind
 
 class EvStatusSensor(StatusSensorBase):
     """Current EV decision; attributes: reason, target amps, headroom, budget source, permission,
-    would_write, timers (pushed by StatusReporter)."""
+    would_write, timers, dry_run_notifications (pushed by StatusReporter).
+
+    ``dry_run_notifications`` (the last 10 messages only logged in dry run) is visible live but not
+    recorded: the sensor changes every tick and the list would be stored again with each row.
+    """
 
     _attr_device_class = SensorDeviceClass.ENUM
+    _unrecorded_attributes = frozenset({"dry_run_notifications"})
     _attr_options = [k.value for k in DecisionKind]
     _attr_icon = "mdi:ev-station"
 

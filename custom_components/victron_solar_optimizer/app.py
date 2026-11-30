@@ -8,6 +8,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -104,6 +105,7 @@ class OptimizerApp:
             capabilities=SystemCapabilitiesReader(self._hass, cerbo).read(
                 self._inverter_override(settings.get(CONF_INVERTER_MAX_W))
             ),
+            hub_device_id=self._ensure_hub_device(settings.get(CONF_CERBO_DEVICE)),
         )
         try:
             self._modules = ModuleFactory().create(self._context)
@@ -157,6 +159,21 @@ class OptimizerApp:
             return int(float(value)) if value not in (None, "") else None  # type: ignore[arg-type]
         except (TypeError, ValueError):
             return None
+
+    def _ensure_hub_device(self, cerbo_device_id: str) -> str:
+        """Register the main device now, so the module devices can point to it (via_device_id)."""
+        info = self._device_info(cerbo_device_id)
+        devices = dr.async_get(self._hass)
+        hub = devices.async_get_or_create(
+            config_entry_id=self._entry.entry_id,
+            identifiers=info["identifiers"],
+            name=info.get("name"),
+            manufacturer=info.get("manufacturer"),
+            model=info.get("model"),
+        )
+        if cerbo_device_id and hub.via_device_id != cerbo_device_id and devices.async_get(cerbo_device_id):
+            devices.async_update_device(hub.id, via_device_id=cerbo_device_id)
+        return hub.id
 
     def _device_info(self, cerbo_device_id: str) -> DeviceInfo:
         return DeviceInfo(

@@ -54,8 +54,8 @@ def trip(departure: datetime, start_at: datetime) -> TripPlan:
 
 def policy_input(snap: EvSnapshot | None = None, ctl: EvControls | None = None, soc: float | None = 50.0,
                  head: float = 0.0, head5: float = 0.0, trip_plan: TripPlan | None = None,
-                 now: datetime | None = None) -> PolicyInput:
+                 now: datetime | None = None, schedule: TripPlan | None = None) -> PolicyInput:
     snap = snap or snapshot()
     return PolicyInput(now=now or snap.now, snapshot=snap, controls=ctl or controls(),
                        budget=budget_view(), soc_est=soc, trip=trip_plan,
-                       headroom_w=head, headroom5_w=head5)
+                       headroom_w=head, headroom5_w=head5, schedule=schedule)

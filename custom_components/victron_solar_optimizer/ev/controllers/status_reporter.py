@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from typing import Any, Protocol
 
@@ -27,13 +27,15 @@ def _iso(value: datetime | None) -> str | None:
 class StatusReporter:
     """Pushes the EV state to the status sensors after every tick.
 
-    Sinks by key: ``ev_status``, ``ev_session``, ``ev_trip``, ``car_soc_estimate``, ``ev_usage``,
-    ``car_learned_current``. Missing sinks are skipped. ``status_text`` reproduces the YAML text,
+    Sinks by key: ``ev_status``, ``ev_session``, ``ev_trip``, ``ev_schedule``, ``car_soc_estimate``,
+    ``ev_usage``, ``car_learned_current``. Missing sinks are skipped. ``status_text`` reproduces the YAML text,
     with the "DRY RUN - " prefix for stop / start / adjust decisions in dry run.
     """
 
-    def __init__(self, sinks: Mapping[str, StatusSink] | None = None) -> None:
+    def __init__(self, sinks: Mapping[str, StatusSink] | None = None,
+                 suppressed_fn: Callable[[], list[str]] | None = None) -> None:
         self._sinks = dict(sinks or {})
+        self._suppressed_fn = suppressed_fn  # last notifications only logged in dry run
         self.last_would_write: list[str] = []
         self.last_would_write_at: datetime | None = None
         self.last_status: dict[str, Any] = {}
@@ -86,6 +88,7 @@ class StatusReporter:
             "last_would_write_at": _iso(self.last_would_write_at),
             "skipped": list(ctx.skipped),
             "errors": list(ctx.errors),
+            "dry_run_notifications": list(self._suppressed_fn()) if self._suppressed_fn else [],
             "timers": {
                 "switch_state_min": round(snap.switch_state_for().total_seconds() / 60, 1),
                 "current_limit_age_min": round(snap.limit_age().total_seconds() / 60, 1),
@@ -105,6 +108,16 @@ class StatusReporter:
             "amps_low": trip.amps_low if trip else None,
             "amps_high": trip.amps_high if trip else None,
             "due": trip.is_due(ctx.now) if trip else False,
+        })
+        plan = ctx.schedule
+        c = ctx.controls
+        self._push("ev_schedule", plan.start_at if plan else None, {
+            "active": c.schedule_active(ctx.now),
+            "ready_at": _iso(c.schedule_ready_at),
+            "target_soc": c.schedule_target_soc,
+            "energy_kwh": round(plan.energy_kwh, 2) if plan else None,
+            "grid_hours": round(plan.hours, 2) if plan else None,
+            "grid_due": plan.is_due(ctx.now) if plan else False,
         })
         self._push("car_soc_estimate", round(ctx.soc_est) if ctx.soc_est is not None else None, {
             "last_real_soc": memory.last_real_soc,

@@ -73,3 +73,15 @@ class TestImport:
         fresh.mark_restored("ev_day_battery_reserve")
         assert fresh.seed_if_unrestored("ev_day_battery_reserve", 65.0)
         assert fresh.get("ev_day_battery_reserve") == 65.0
+
+
+class TestMirrorValues:
+    def test_reserve_clamped_into_the_number(self) -> None:
+        from custom_components.victron_solar_optimizer.shared.entities.setting_spec import NumberSpec
+        spec = NumberSpec("ev_day_battery_reserve", 60, 30, 100, 5, "%")
+        mv = SolarLegacyImport.mirror_values
+        assert mv({"ev_day_reserve": 70.0}, spec) == {"ev_day_battery_reserve": 70.0}
+        assert mv({"ev_day_reserve": 10.0}, spec) == {"ev_day_battery_reserve": 30.0}
+        assert mv({}, spec) == {} and mv({"ev_day_reserve": "x"}, spec) == {}
+        assert [h.entity_id for h in SolarLegacyImport.MIRROR_HELPERS] == [
+            "input_number.ev_house_battery_reserve"]

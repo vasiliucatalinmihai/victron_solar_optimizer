@@ -38,6 +38,11 @@ class PlanPresenter:
             "next_plan": next_plan.isoformat() if next_plan else None,
             "ev_demand": PlanPresenter.demand(result.ctx.ev),
             "permission": PlanPresenter.permission(permission),
+            "outlook": {
+                "hours_to_sunrise": round(result.outlook.hours_to_sunrise, 1),
+                "house_need_kwh": round(result.outlook.overnight_need_kwh, 2),
+                "soc_at_sunrise": round(result.outlook.soc_at_sunrise_pct, 1),
+            },
             "replan_log": [e.as_dict() for e in log],
             "updated": result.ctx.snapshot.now.isoformat(),
         }
@@ -78,5 +83,6 @@ class PlanPresenter:
     def calibration(memory: SolarMemory) -> tuple[float, dict[str, Any]]:
         return memory.pv_scale, {
             "consumption_scale": memory.consumption_scale,
+            "night_house_kw": memory.night_house_kw,
             "history": [r.to_dict() for r in memory.history],
         }

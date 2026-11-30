@@ -24,6 +24,7 @@ class TickContext:
     decision: ChargeDecision
     soc_est: float | None
     trip: TripPlan | None
+    schedule: TripPlan | None
     headroom_w: float
     headroom5_w: float
     session: SessionStep

@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from ...shared.migration.legacy_helper import LegacyHelper
+from ...shared.entities.setting_spec import NumberSpec
 from ...shared.migration.legacy_parser import LegacyParser
 from ..domain.models.day_record import DayRecord
 from ..domain.models.solar_memory import SolarMemory
@@ -42,6 +43,11 @@ class SolarLegacyImport:
         LegacyHelper("input_number.ev_house_battery_reserve", "ev_day_reserve", LegacyParser.FLOAT),
     )
 
+    # Shadow mode (dry run): the reserve number follows the YAML helper.
+    MIRROR_HELPERS: tuple[LegacyHelper, ...] = (
+        LegacyHelper("input_number.ev_house_battery_reserve", "ev_day_reserve", LegacyParser.FLOAT),
+    )
+
     SCALE_MIN = 0.5
     SCALE_MAX = 3.0
 
@@ -63,6 +69,17 @@ class SolarLegacyImport:
         _LOGGER.info("Solar legacy import: %s", {k: v for k, v in changes.items() if k != "history"}
                      | {"history_days": len(merged.history)})
         return SolarImportResult(merged, float(seed) if seed is not None else None)
+
+    @staticmethod
+    def mirror_values(values: Mapping[str, Any], reserve: NumberSpec) -> dict[str, Any]:
+        """Mirrored helper values as control values (``ev_day_reserve`` -> the reserve number)."""
+        raw = values.get("ev_day_reserve")
+        if raw is None:
+            return {}
+        try:
+            return {reserve.key: reserve.clamp(float(raw))}
+        except (TypeError, ValueError):
+            return {}
 
     @staticmethod
     def _history(rows: Any, today: date) -> tuple[DayRecord, ...]:

@@ -24,7 +24,8 @@ class LegacyHelperImporter:
         self._reader = reader
         self._tz = tz
 
-    def read(self, helpers: Sequence[LegacyHelper]) -> dict[str, Any]:
+    def read(self, helpers: Sequence[LegacyHelper], log: bool = True) -> dict[str, Any]:
+        """``log=False``: repeated reads (shadow mirror) log at debug level only."""
         values: dict[str, Any] = {}
         for helper in helpers:
             raw = self._reader.text(helper.entity_id)
@@ -36,6 +37,6 @@ class LegacyHelperImporter:
             except (ValueError, TypeError) as err:
                 _LOGGER.debug("Legacy helper %s=%r not parsable: %s", helper.entity_id, raw, err)
                 continue
-            _LOGGER.info("Imported legacy %s = %r from %s", helper.field, values[helper.field],
-                         helper.entity_id)
+            _LOGGER.log(logging.INFO if log else logging.DEBUG, "Imported legacy %s = %r from %s",
+                        helper.field, values[helper.field], helper.entity_id)
         return values

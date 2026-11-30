@@ -32,6 +32,7 @@ from custom_components.victron_solar_optimizer.ev.domain.policies.policy_factory
 from custom_components.victron_solar_optimizer.ev.services.car_service import CarService
 from custom_components.victron_solar_optimizer.ev.services.charger_service import ChargerService
 from custom_components.victron_solar_optimizer.ev.services.ev_memory_repository import EvMemoryRepository
+from custom_components.victron_solar_optimizer.ev.services.dry_run_notifier import DryRunNotifier
 from custom_components.victron_solar_optimizer.ev.services.ev_settings import EvSettings
 from custom_components.victron_solar_optimizer.ev.services.ev_state_reader import EvStateReader
 from custom_components.victron_solar_optimizer.shared.bus.message_bus import MessageBus
@@ -158,7 +159,9 @@ class EvSystem:
     """The EV module's internals wired on FakeHass / FakeClock / FakeScheduler (like EvModule)."""
 
     def __init__(self, now: datetime, settings: EvSettings = SETTINGS, bus: MessageBus | None = None,
-                 inverter_max_w: float | None = 4000.0) -> None:
+                 inverter_max_w: float | None = 4000.0, module_dry_run: bool = False) -> None:
+        """``module_dry_run``: wire dry run like EvModule (DryRunNotifier, no automatic car
+        refresh in dry run). Off by default so the other tests see every notification."""
         self.hass = FakeHass()
         self.clock = FakeClock(now)
         self.bus = bus or MessageBus()
@@ -180,9 +183,11 @@ class EvSystem:
         self.car_service = CarService(self.hass, self.reader, settings)
         self.sessions = SessionController(self.repo)
         self.demand = DemandPublisher(self.bus, settings)
+        dry = (lambda: self.controls.read().dry_run) if module_dry_run else (lambda: False)
         self.car = CarController(self.repo, self.car_service, settings.capacity_kwh,
-                                 lambda: self.controls.read().mode)
+                                 lambda: self.controls.read().mode, dry_run_fn=dry)
         self.notify = RecordingNotify()
+        self.notifier = DryRunNotifier(self.notify.async_send, dry)
         self.texts = NotificationTexts("MX-30", settings.kwh_per_pct)
         self.weather: list | None = None
 
@@ -190,11 +195,11 @@ class EvSystem:
             return self.weather
 
         self.notifications = NotificationController(
-            self.notify.async_send, self.controls, EveningAdvisor(self.texts), self.texts, weather,
+            self.notifier.async_send, self.controls, EveningAdvisor(self.texts), self.texts, weather,
             self.car.daily_use)
-        self.sinks = {k: SinkRecorder() for k in ("ev_status", "ev_session", "ev_trip",
+        self.sinks = {k: SinkRecorder() for k in ("ev_status", "ev_session", "ev_trip", "ev_schedule",
                                                    "car_soc_estimate", "ev_usage", "car_learned_current")}
-        self.reporter = StatusReporter(self.sinks)
+        self.reporter = StatusReporter(self.sinks, suppressed_fn=lambda: self.notifier.last_suppressed)
         self.budget = BusBudgetProvider(self.bus, MeterBudgetProvider(self.power_flow))
         self.controller = EvController(
             reader=self.reader, budget=self.budget, policies=PolicyFactory(), charger=self.charger,

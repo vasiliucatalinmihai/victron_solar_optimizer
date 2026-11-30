@@ -81,10 +81,17 @@ class Economics:
 
     def outlook(self, snapshot: SolarSnapshot, forecast: CorrectedForecast, metrics: PlanMetrics,
                 limits: SystemLimits) -> OvernightOutlook:
-        """House need until sunrise and tomorrow's expected export (also used for EnergyBudget)."""
+        """House need until sunrise and tomorrow's expected export (also used for EnergyBudget).
+
+        The first ``evening_hours`` use the current 60-min house load, the rest the learned
+        overnight load (``metrics.night_house_kw``). The YAML stretched the evening load over the
+        whole night, which on 30 Nov predicted ~13 kWh where real nights used 3.7-6.6 kWh.
+        """
         t = self._t
         hours = self.hours_to_sunrise(snapshot)
-        need_kwh = metrics.house_hour_kw / t.inverter_eff * hours
+        evening_h = min(hours, t.evening_hours)
+        need_kwh = (metrics.house_hour_kw * evening_h
+                    + metrics.night_house_kw * max(hours - evening_h, 0.0)) / t.inverter_eff
         need_pct = need_kwh / limits.battery_kwh * 100
         soc_sunrise = max(metrics.soc - need_pct, float(t.reserve_soc))
         day_h = snapshot.sun.duration.total_seconds() / 3600

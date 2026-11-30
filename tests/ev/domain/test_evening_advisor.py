@@ -102,3 +102,34 @@ class TestTexts:
     def test_summary_and_full_idle(self) -> None:
         assert self.t.session_summary(80, 12.34, 75)[1] == "Car about 80 % · 12.3 kWh · 75 % from solar."
         assert self.t.full_idle(96, 80)[0] == "🔋 MX-30 at 96 %"
+
+
+class TestPartialSunSmoothing:
+    """30 Nov: 4.47 kWh tomorrow (just under 5) gave a 90 % target where the YAML's 6.0 gave 42 %."""
+
+    RAIN = wx("rainy", "rainy", "rainy", "rainy", "rainy", "rainy", "rainy")
+
+    def target(self, tomorrow: float) -> int | None:
+        a = A.advise(NOW, 21, 23.7, 25, 90, M.AUTO, True, tomorrow, self.RAIN, 36.0)
+        return a.grid_target
+
+    def test_good_day_unchanged(self) -> None:
+        assert self.target(5.0) == 42 == self.target(8.0)       # ceil(25 + 23.7*0.5 + 5)
+
+    def test_bad_day_unchanged(self) -> None:
+        assert self.target(2.5) == 90 == self.target(0.0)       # min(ceil(25 + 23.7*2.5 + 5), 90)
+
+    def test_partial_day_in_between_and_monotonic(self) -> None:
+        values = [self.target(k) for k in (2.5, 3.0, 3.5, 4.0, 4.47, 4.9, 5.0)]
+        assert values == sorted(values, reverse=True)
+        # w = (4.47 - 2.5) / 2.5 = 0.788; d = 0.788 + 0.212 * 3 = 1.424
+        assert self.target(4.47) == 52                          # ceil(25 + 23.7*0.924 + 5)
+
+    def test_weight(self) -> None:
+        assert (A.tomorrow_weight(None), A.tomorrow_weight(2.0), A.tomorrow_weight(3.75),
+                A.tomorrow_weight(6.0)) == (0.0, 0.0, 0.5, 1.0)
+
+    def test_need_grid_uses_uncapped_days_without_partial_sun(self) -> None:
+        # d = 7 (no sun in the forecast): soc_at_sun = 60 - 10*6.5 = -5 < 25 -> top-up, as in the YAML
+        a = A.advise(NOW, 60, 10, 25, 80, M.AUTO, False, 0.0, self.RAIN, 36.0)
+        assert a.kind is AdviceKind.TOP_UP

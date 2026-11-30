@@ -30,7 +30,12 @@ class TestChargeMode:
         assert [m for m in M if m.wants_autostart] == [M.NOW_GRID, M.NOW_BATTERY, M.OFF]
 
     def test_values_match_strings_json(self) -> None:
-        assert [m.value for m in M] == ["auto", "solar_only", "now_grid", "now_battery", "off"]
+        assert [m.value for m in M] == ["auto", "solar_only", "scheduled", "now_grid", "now_battery", "off"]
+        import json
+        from pathlib import Path
+        strings = json.loads((Path(__file__).parents[3] / "custom_components/victron_solar_optimizer"
+                              / "strings.json").read_text())
+        assert list(strings["entity"]["select"]["charge_mode"]["state"]) == [m.value for m in M]
         assert [k.value for k in K] == ["off", "unplugged", "full", "grid", "solar", "wait"]
 
 

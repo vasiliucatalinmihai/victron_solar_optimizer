@@ -53,6 +53,7 @@ class PlanMetrics:
     hold_min: int
     hold_ev: int
     hold_grid: int
+    night_house_kw: float = 0.5   # overnight house load used by the sunrise outlook (learned)
 
     def as_inputs(self) -> dict[str, Any]:
         """Rounded values for the plan sensor ``inputs`` attribute."""
@@ -134,6 +135,8 @@ class PlanMetricsCalculator:
             ev_solar=ev_wants_solar, battery_goal_pct=goal, room_kwh=room, share=share,
             pv_next_kw=pv_next, p_ref_kw=p_ref, export_cap_kw=export_cap, export_kw=export_kw,
             export_w=export_w, hold_min=hold_min, hold_ev=hold_ev, hold_grid=hold_grid,
+            night_house_kw=(memory.night_house_kw if memory.night_house_kw is not None
+                            else t.night_house_kw_default),
         )
 
     def hold_grid(self, soc: float) -> int:

@@ -62,13 +62,32 @@ class NotificationController:
         self._summary_sent_for: str | None = None
         self.last_results: dict[str, str] = {}
         self.last_advice: EveningAdvice | None = None
+        self._dry_marked: set[str] = set()  # dedup markers set by a message that was only logged (dry run)
 
-    def restore(self, summary_sent_for: str | None) -> None:
+    def restore(self, summary_sent_for: str | None, dry_run: bool = False) -> None:
+        """Restore the summary marker; in dry run it counts as only logged (``forget_dry_run``)."""
         self._summary_sent_for = summary_sent_for
+        if dry_run and summary_sent_for:
+            self._dry_marked.add("session_summary")
 
     @property
     def summary_sent_for(self) -> str | None:
         return self._summary_sent_for
+
+    def forget_dry_run(self) -> list[str]:
+        """Dry run turned off: forget the dedup markers of messages that were only logged.
+
+        So the first real session summary / full-idle message after cutover is sent. The
+        ``plugged`` marker is kept: a car plugged in hours ago should not get "plugged" at cutover.
+        Returns the names forgotten.
+        """
+        forgotten = sorted(self._dry_marked & {"session_summary", "full_idle"})
+        if "session_summary" in forgotten:
+            self._summary_sent_for = None
+        if "full_idle" in forgotten:
+            self._full_idle_sent = False
+        self._dry_marked.clear()
+        return forgotten
 
     # --- helpers -------------------------------------------------------------------------------
     async def _notify(self, name: str, title: str, message: str, now: datetime,
@@ -77,6 +96,10 @@ class NotificationController:
                          once_per_day=once_per_day, data={"group": "ev"})
         result = await self._send(n, now)
         self.last_results[name] = f"{result.value} {now.isoformat(timespec='minutes')}"
+        if result is SendResult.DRY_RUN:
+            self._dry_marked.add(name)
+        else:
+            self._dry_marked.discard(name)
         _LOGGER.debug("EV notification %s: %s", name, result)
         return result
 
@@ -117,7 +140,7 @@ class NotificationController:
         weather = await self._weather() if self._weather is not None else None
         advice = self._advisor.advise(
             now, ctx.soc_est or 0.0, self._daily_use(), controls.min_soc, controls.target_soc,
-            controls.mode, ctx.snapshot.connected, self._tomorrow_kwh(ctx), weather,
+            controls.behaviour_mode(now), ctx.snapshot.connected, self._tomorrow_kwh(ctx), weather,
             self._texts.kpp * 100)
         self.last_advice = advice
         if advice.grid_target is not None:
@@ -160,11 +183,12 @@ class NotificationController:
             return
         self._plugged_sent_for = self._connected_since
         soc = int(ctx.soc_est or 0)
-        if not (c.mode.is_solar_mode and soc < c.target_soc and not c.trip_active(ctx.now)
+        if not (c.mode.is_solar_mode and soc < c.effective_target(ctx.now) and not c.trip_active(ctx.now)
                 and not c.grid_charge_tonight):
             return
         title, msg = self._texts.plugged(soc, snap.sun_up, self._today_kwh(ctx), self._tomorrow_kwh(ctx),
-                                         self._days_left(ctx), c.target_soc, self._t.plugged_min_kwh)
+                                         self._days_left(ctx), c.effective_target(ctx.now),
+                                         self._t.plugged_min_kwh)
         await self._notify("plugged", title, msg, ctx.now)
 
     async def _check_session(self, ctx: TickContext) -> None:

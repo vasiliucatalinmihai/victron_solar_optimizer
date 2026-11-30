@@ -148,10 +148,10 @@
   "entity": {
     "switch": {
       "solar_dry_run": {
-        "name": "Solar dry run"
+        "name": "Dry run"
       },
       "ev_dry_run": {
-        "name": "EV dry run"
+        "name": "Dry run"
       },
       "trip_mode": {
         "name": "Trip mode"
@@ -178,6 +178,9 @@
       },
       "current_change_interval": {
         "name": "Current change interval"
+      },
+      "schedule_target_soc": {
+        "name": "Scheduled ready charge"
       }
     },
     "select": {
@@ -193,6 +196,7 @@
         "state": {
           "auto": "Auto",
           "solar_only": "Solar only",
+          "scheduled": "Scheduled - ready by a time (solar first, grid if needed)",
           "now_grid": "Now - grid + solar",
           "now_battery": "Now - grid + solar + battery",
           "off": "Off"
@@ -216,7 +220,7 @@
         }
       },
       "energy_budget": {
-        "name": "Solar energy budget"
+        "name": "Energy budget"
       },
       "forecast_calibration": {
         "name": "Forecast calibration"
@@ -225,7 +229,7 @@
         "name": "Last full charge"
       },
       "ev_status": {
-        "name": "EV charging status",
+        "name": "Status",
         "state": {
           "off": "Off",
           "unplugged": "Unplugged",
@@ -249,11 +253,17 @@
       },
       "car_learned_current": {
         "name": "Car learned current"
+      },
+      "ev_schedule": {
+        "name": "Scheduled grid start"
       }
     },
     "datetime": {
       "trip_departure": {
         "name": "Trip departure"
+      },
+      "schedule_ready_at": {
+        "name": "Scheduled ready by"
       }
     },
     "button": {

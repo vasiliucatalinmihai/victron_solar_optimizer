@@ -12,6 +12,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 
 from ..shared.migration.legacy_helper_importer import LegacyHelperImporter
+from ..shared.migration.legacy_mirror import LegacyMirror
 from ..shared.module import OptimizerModule
 from ..shared.module_context import ModuleContext
 from ..shared.services.control_registry import ControlRegistry
@@ -56,6 +57,7 @@ class SolarModule(OptimizerModule):
     name = "solar"
 
     MEMORY_SECTION = "solar_memory"
+    DEVICE_NAME = "Solar optimizer"
     DRY_RUN = SolarDryRunSwitch.SPEC
 
     def __init__(self, context: ModuleContext) -> None:
@@ -74,7 +76,7 @@ class SolarModule(OptimizerModule):
         self._forecast = ForecastService(ctx.hass, ctx.reader, ctx.settings)
         self._victron = VictronService(ctx.hass, ctx.cerbo, ctx.reader)
         self._signals = SignalController(ctx.clock, self._reader, self._publisher.measured_demand,
-                                         self._tuning)
+                                         self._tuning, on_night_learned=self._on_night_learned)
         self._battery = BatteryController(
             engine=PlanEngine(self._tuning), reader=self._reader, signals=self._signals,
             forecast=self._forecast, victron=self._victron, publisher=self._publisher,
@@ -88,7 +90,8 @@ class SolarModule(OptimizerModule):
             forecast=self._forecast, publisher=self._publisher, scheduler=self._scheduler,
             tuning=self._tuning)
         # entities (constructors register their control keys with the defaults)
-        e, d, r = ctx.entry_id, ctx.device_info, self._registry
+        e, r = ctx.entry_id, self._registry
+        d = ctx.module_device_info(self.name, self.DEVICE_NAME, "House battery and export planner")
         self._dry_run = SolarDryRunSwitch(e, d, r)
         self._reserve = EvDayReserveNumber(e, d, r)
         self._policy = EvBatteryPolicySelect(e, d, r)
@@ -99,6 +102,11 @@ class SolarModule(OptimizerModule):
         self._button = SolarReplanButton(e, d, self._async_manual_replan)
         self._reserve_seed: float | None = None
         self._unsubs: list[Callable[[], None]] = []
+        self._mirror = LegacyMirror(
+            LegacyHelperImporter(ctx.reader, dt_util.get_default_time_zone()),
+            SolarLegacyImport.MIRROR_HELPERS,
+            lambda values: SolarLegacyImport.mirror_values(values, EvDayReserveNumber.SPEC),
+            self._registry, lambda: bool(self._registry.get(self.DRY_RUN.key)), self.name)
 
     # --- lifecycle -----------------------------------------------------------------------------
     async def async_start(self) -> None:
@@ -124,6 +132,9 @@ class SolarModule(OptimizerModule):
                 _LOGGER.info("Seeded ev_day_battery_reserve = %s from the YAML helper",
                              self._reserve_seed)
             self._reserve_seed = None
+        self._mirror.sync()
+        self._unsubs.append(self._scheduler.track_states(self._mirror.entity_ids,
+                                                         lambda: self._mirror.sync()))
         self._signals.start(self._scheduler)
         self._battery.start()
         self._automation.start()
@@ -161,7 +172,15 @@ class SolarModule(OptimizerModule):
 
     # --- internals -----------------------------------------------------------------------------
     def _on_control_changed(self, key: str, value: object) -> None:
+        if key == self.DRY_RUN.key and value is True:
+            self._mirror.sync()  # back to shadow mode: follow the YAML helpers again
         self._battery.request_replan(f"control {key} = {value}")
+
+    def _on_night_learned(self, kw: float) -> None:
+        memory = self._repo.memory
+        value = self._signals.night_learner.blend(memory.night_house_kw, kw)
+        self._repo.update(memory.with_changes(night_house_kw=value))
+        _LOGGER.info("Overnight house load measured %.2f kW -> learned %.2f kW", kw, value)
 
     async def _async_manual_replan(self) -> None:
         await self._battery.async_plan("manual re-plan")

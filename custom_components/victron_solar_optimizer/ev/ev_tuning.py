@@ -33,7 +33,7 @@ module is the public entry point for the rest of ``ev/``.
 | refresh_min_interval / refresh_after_home | 15 / 10 min | Mazda cloud refresh (quirk 3) |
 | start_max_attempts / fault_retry_after / start_attempt_spacing | 3 / 30 min / 25 s | bounded start retries, then FAULT + notification (B11 fix) |
 | plug_sun_* | 9-15 h, soc <= 65, >= 5 kWh | plug-in reminder (2.3) |
-| good_sun_kwh, sunny_conditions, sun_search_default_days, grid_days_cap, grid_margin_pct | 5 kWh, sunny/partlycloudy, 7, 3, 5 % | evening advice (2.3) |
+| good_sun_kwh, partial_sun_kwh, sunny_conditions, sun_search_default_days, grid_days_cap, grid_margin_pct | 5 kWh, 2.5 kWh, sunny/partlycloudy, 7, 3, 5 % | evening advice (2.3; partial tomorrow smooths the top-up target) |
 | plugged_min_kwh / plugged_delay | 2 kWh / 1 min | plugged message |
 | session_min_kwh / session_stop_delay | 0.5 kWh / 2 min | session summary |
 | full_idle_soc / full_idle_for | 94 % / 2 h | full idle reminder |

@@ -20,8 +20,9 @@ class CarService:
     """Car cloud adapter: presses the refresh button (``button.press``) at most every 15 min.
 
     The last press is the newer of our own record and the button's state (a button's state is its
-    last-pressed time), so presses from the YAML in shadow mode count too. Not a charger write:
-    it also runs in dry run (as the YAML usage tracker did).
+    last-pressed time), so presses from the YAML in shadow mode count too. Automatic presses are
+    skipped in dry run (``CarController.should_refresh``: the YAML presses meanwhile); the user's
+    refresh button (``force``) always presses.
     """
 
     def __init__(self, hass: HomeAssistant, reader: StateReader, settings: EvSettings,

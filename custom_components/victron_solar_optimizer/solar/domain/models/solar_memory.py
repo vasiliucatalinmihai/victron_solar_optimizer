@@ -26,6 +26,7 @@ class SolarMemory:
     balancing_active: bool = False
     house_meter: Mapping[str, Any] = field(default_factory=dict)
     array_peak_kw: float | None = None
+    night_house_kw: float | None = None   # learned overnight house load (None = tuning default)
     migrated: bool = False
 
     def with_changes(self, **changes: Any) -> SolarMemory:
@@ -40,6 +41,7 @@ class SolarMemory:
             "balancing_active": self.balancing_active,
             "house_meter": dict(self.house_meter),
             "array_peak_kw": self.array_peak_kw,
+            "night_house_kw": self.night_house_kw,
             "migrated": self.migrated,
         }
 
@@ -68,6 +70,7 @@ class SolarMemory:
             balancing_active=bool(raw.get("balancing_active", False)),
             house_meter=dict(raw.get("house_meter") or {}),
             array_peak_kw=_float(peak, None) if peak is not None else None,
+            night_house_kw=_float(raw.get("night_house_kw"), None),
             migrated=bool(raw.get("migrated", False)),
         )
 

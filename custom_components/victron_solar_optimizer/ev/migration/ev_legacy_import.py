@@ -51,6 +51,11 @@ class EvLegacyImport:
         LegacyHelper("input_datetime.ev_trip_departure", S.TRIP_DEPARTURE.key, P.DATETIME),
     )
 
+    # Shadow mode (dry run): the user settings follow the YAML helpers. The night top-up target is
+    # left out: the module computes it itself at 20:00 (that is what the comparison is for).
+    MIRROR_HELPERS: tuple[LegacyHelper, ...] = tuple(
+        h for h in CONTROL_HELPERS if h.field != S.GRID_TARGET_SOC.key)
+
     @staticmethod
     def apply(memory: EvMemory, values: Mapping[str, Any], soc_changed_at: datetime | None) -> EvMemory:
         """Merge imported values into memory and mark it migrated."""
@@ -103,6 +108,14 @@ class EvLegacyImport:
                         seeds[key] = spec.clamp(float(raw))
                     except (TypeError, ValueError):
                         continue
+        return seeds
+
+    @staticmethod
+    def mirror_seeds(values: Mapping[str, Any], current_mode: str | None) -> dict[str, Any]:
+        """Shadow mirror values; a Scheduled mode (no YAML equivalent) is never overwritten."""
+        seeds = EvLegacyImport.control_seeds(values)
+        if current_mode == ChargeMode.SCHEDULED.value:
+            seeds.pop(S.CHARGE_MODE.key, None)
         return seeds
 
     @staticmethod
