@@ -1,0 +1,21 @@
+[project]
+name = "victron-solar-optimizer"
+version = "0.1.0"
+requires-python = ">=3.13"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"
+pythonpath = ["."]
+markers = [
+    "ha: needs homeassistant / pytest-homeassistant-custom-component (optional, not run by default)",
+    "replay: runs a recorder-history replay fixture",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.mypy]
+python_version = "3.13"
+strict = true

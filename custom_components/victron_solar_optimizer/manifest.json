@@ -1,0 +1,13 @@
+{
+  "domain": "victron_solar_optimizer",
+  "name": "Victron Solar Optimizer",
+  "after_dependencies": ["victron_gx", "victron_remote_monitoring"],
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "requirements": [],
+  "version": "0.1.0"
+}

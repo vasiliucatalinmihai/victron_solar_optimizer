@@ -1,0 +1,268 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Victron Cerbo GX",
+        "description": "Pick the Cerbo GX (Victron GX integration). Battery size, inverter power, grid limit and the MPPTs are read from it.",
+        "data": {
+          "cerbo_device_id": "Cerbo GX device"
+        }
+      },
+      "modules": {
+        "title": "Modules",
+        "description": "From your Cerbo: battery {battery_kwh} kWh, inverter {inverter_w} W, grid limit {grid_w} W, {phases} phase(s), {mppts} MPPT(s).\n\nChoose what the optimizer should run.",
+        "data": {
+          "solar_enabled": "Solar optimizer (house battery and export)",
+          "ev_enabled": "EV charging"
+        }
+      },
+      "tariff": {
+        "title": "Electricity prices",
+        "description": "Price you pay for imported energy and get for exported energy. Pick an entity instead if the price changes.",
+        "data": {
+          "import_price": "Import price",
+          "export_price": "Export price",
+          "import_price_entity": "Import price entity (optional)",
+          "export_price_entity": "Export price entity (optional)"
+        }
+      },
+      "solar": {
+        "title": "Solar optimizer",
+        "description": "From your Cerbo: battery {battery_kwh} kWh, inverter {inverter_w} W, grid limit {grid_w} W, {phases} phase(s), {mppts} MPPT(s).\n\nLeave the inverter power empty to use the value from the Cerbo.",
+        "data": {
+          "vrm_device_id": "VRM forecast (Victron Remote Monitoring)",
+          "weather_entity": "Weather forecast",
+          "reserve_soc": "Lowest house battery charge the optimizer may use",
+          "balance_days": "Full charge at least every (days, 0 = off)",
+          "inverter_max_w": "Inverter continuous power (override)"
+        }
+      },
+      "ev_charger": {
+        "title": "EV charger",
+        "description": "Entities of your EV charger. The current range (min/max A) is read from the current limit entity.",
+        "data": {
+          "charger_power_entity": "Charging power",
+          "charger_status_entity": "Charger status",
+          "charger_switch_entity": "Start / stop charging switch",
+          "charger_max_current_entity": "Charging current limit",
+          "charger_current_entity": "Charging current (optional)",
+          "charger_voltage_entity": "Voltage (optional)",
+          "charger_autostart_entity": "Auto-start on plug-in switch (optional)",
+          "charger_phases": "Phases",
+          "charger_on_ac_out": "Charger is wired to the inverter's AC-out"
+        }
+      },
+      "ev_car": {
+        "title": "Car",
+        "description": "Entities of the car. Plugged-in, location and refresh are optional but make plug detection faster.",
+        "data": {
+          "car_soc_entity": "Battery charge (%)",
+          "car_capacity_kwh": "Usable battery size",
+          "car_plugged_entity": "Plugged in (optional)",
+          "car_tracker_entity": "Location tracker (optional)",
+          "car_refresh_entity": "Refresh status button (optional)"
+        }
+      },
+      "notify": {
+        "title": "Notifications",
+        "description": "Phones that get plug-in reminders and summaries.",
+        "data": {
+          "notify_targets": "Notify services"
+        }
+      }
+    },
+    "error": {
+      "not_a_gx_device": "This device is not a Victron GX device.",
+      "cerbo_missing_entities": "The Cerbo is missing (or has disabled) entities the optimizer needs: {missing}"
+    },
+    "abort": {
+      "already_configured": "This Cerbo GX is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "tariff": {
+        "title": "Electricity prices",
+        "description": "Price you pay for imported energy and get for exported energy. Pick an entity instead if the price changes.",
+        "data": {
+          "import_price": "Import price",
+          "export_price": "Export price",
+          "import_price_entity": "Import price entity (optional)",
+          "export_price_entity": "Export price entity (optional)"
+        }
+      },
+      "solar": {
+        "title": "Solar optimizer",
+        "description": "From your Cerbo: battery {battery_kwh} kWh, inverter {inverter_w} W, grid limit {grid_w} W, {phases} phase(s), {mppts} MPPT(s).\n\nLeave the inverter power empty to use the value from the Cerbo.",
+        "data": {
+          "vrm_device_id": "VRM forecast (Victron Remote Monitoring)",
+          "weather_entity": "Weather forecast",
+          "reserve_soc": "Lowest house battery charge the optimizer may use",
+          "balance_days": "Full charge at least every (days, 0 = off)",
+          "inverter_max_w": "Inverter continuous power (override)"
+        }
+      },
+      "ev_charger": {
+        "title": "EV charger",
+        "description": "Entities of your EV charger. The current range (min/max A) is read from the current limit entity.",
+        "data": {
+          "charger_power_entity": "Charging power",
+          "charger_status_entity": "Charger status",
+          "charger_switch_entity": "Start / stop charging switch",
+          "charger_max_current_entity": "Charging current limit",
+          "charger_current_entity": "Charging current (optional)",
+          "charger_voltage_entity": "Voltage (optional)",
+          "charger_autostart_entity": "Auto-start on plug-in switch (optional)",
+          "charger_phases": "Phases",
+          "charger_on_ac_out": "Charger is wired to the inverter's AC-out"
+        }
+      },
+      "ev_car": {
+        "title": "Car",
+        "description": "Entities of the car. Plugged-in, location and refresh are optional but make plug detection faster.",
+        "data": {
+          "car_soc_entity": "Battery charge (%)",
+          "car_capacity_kwh": "Usable battery size",
+          "car_plugged_entity": "Plugged in (optional)",
+          "car_tracker_entity": "Location tracker (optional)",
+          "car_refresh_entity": "Refresh status button (optional)"
+        }
+      },
+      "notify": {
+        "title": "Notifications",
+        "description": "Phones that get plug-in reminders and summaries.",
+        "data": {
+          "notify_targets": "Notify services"
+        }
+      },
+      "init": {
+        "title": "Modules",
+        "description": "From your Cerbo: battery {battery_kwh} kWh, inverter {inverter_w} W, grid limit {grid_w} W, {phases} phase(s), {mppts} MPPT(s).\n\nChoose what the optimizer should run.",
+        "data": {
+          "solar_enabled": "Solar optimizer (house battery and export)",
+          "ev_enabled": "EV charging"
+        }
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "solar_dry_run": {
+        "name": "Solar dry run"
+      },
+      "ev_dry_run": {
+        "name": "EV dry run"
+      },
+      "trip_mode": {
+        "name": "Trip mode"
+      },
+      "grid_charge_tonight": {
+        "name": "Grid charge tonight"
+      }
+    },
+    "number": {
+      "ev_day_battery_reserve": {
+        "name": "House battery reserve on EV days"
+      },
+      "target_soc": {
+        "name": "Car target charge"
+      },
+      "min_soc": {
+        "name": "Car minimum charge"
+      },
+      "max_amps": {
+        "name": "Max charging current"
+      },
+      "grid_target_soc": {
+        "name": "Grid top-up target"
+      },
+      "current_change_interval": {
+        "name": "Current change interval"
+      }
+    },
+    "select": {
+      "ev_battery_policy": {
+        "name": "Car use of house battery",
+        "state": {
+          "hold": "Hold while the car grid-charges",
+          "tariff": "Use when profitable (tariff)"
+        }
+      },
+      "charge_mode": {
+        "name": "Charge mode",
+        "state": {
+          "auto": "Auto",
+          "solar_only": "Solar only",
+          "now_grid": "Now - grid + solar",
+          "now_battery": "Now - grid + solar + battery",
+          "off": "Off"
+        }
+      }
+    },
+    "sensor": {
+      "system_info": {
+        "name": "System info"
+      },
+      "battery_plan": {
+        "name": "Battery plan",
+        "state": {
+          "balancing": "Balancing (full charge)",
+          "ev_grid": "Car grid-charging (battery held)",
+          "ev_free": "Car charging (battery may help)",
+          "night": "Night",
+          "ev_solar": "Solar to car",
+          "export": "Export",
+          "normal": "Normal"
+        }
+      },
+      "energy_budget": {
+        "name": "Solar energy budget"
+      },
+      "forecast_calibration": {
+        "name": "Forecast calibration"
+      },
+      "last_full_charge": {
+        "name": "Last full charge"
+      },
+      "ev_status": {
+        "name": "EV charging status",
+        "state": {
+          "off": "Off",
+          "unplugged": "Unplugged",
+          "full": "Target reached",
+          "grid": "Grid charging",
+          "solar": "Solar charging",
+          "wait": "Waiting"
+        }
+      },
+      "ev_session": {
+        "name": "Charging session"
+      },
+      "ev_trip": {
+        "name": "Trip charge start"
+      },
+      "car_soc_estimate": {
+        "name": "Car charge (estimated)"
+      },
+      "ev_usage": {
+        "name": "Car daily use"
+      },
+      "car_learned_current": {
+        "name": "Car learned current"
+      }
+    },
+    "datetime": {
+      "trip_departure": {
+        "name": "Trip departure"
+      }
+    },
+    "button": {
+      "solar_replan": {
+        "name": "Re-plan battery"
+      },
+      "car_refresh": {
+        "name": "Refresh car status"
+      }
+    }
+  }
+}
